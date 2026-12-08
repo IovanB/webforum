@@ -2,7 +2,6 @@ FROM mcr.microsoft.com/dotnet/sdk:11.0 AS build
 WORKDIR /src
 COPY Directory.Packages.props .editorconfig ./
 COPY WebForum/Directory.Build.props WebForum/
-COPY WebForum/Analyzers/WebForum.Analyzers.csproj WebForum/Analyzers/
 COPY WebForum/Domain/Domain.csproj WebForum/Domain/
 COPY WebForum/Application/Application.csproj WebForum/Application/
 COPY WebForum/Infrastructure/Infrastructure.csproj WebForum/Infrastructure/

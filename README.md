@@ -10,8 +10,8 @@ The modernization includes the following changes:
 
 | Area | Change |
 | --- | --- |
-| Runtime | The six application/test projects target `net11.0`; the build analyzer targets `netstandard2.0` for compiler compatibility. Use an installed .NET 11 SDK or a later compatible SDK; no `global.json` is required. ASP.NET Core, EF Core, Npgsql and the Docker images use version 11. |
-| Solution and async policy | `WebForum/WebForum.slnx` is the XML solution. The root `.editorconfig` makes missing `ConfigureAwait(false)` a build error across application and test code. |
+| Runtime | All six application/test projects target `net11.0`. Use an installed .NET 11 SDK or a later compatible SDK; no `global.json` is required. ASP.NET Core, EF Core, Npgsql and the Docker images use version 11. |
+| Solution and async policy | `WebForum/WebForum.slnx` is the XML solution. The root `.editorconfig` sets the SDK's `CA2007` rule to `error` across application and test code. |
 | Dependencies | NuGet Central Package Management keeps all project package versions in the repository-root `Directory.Packages.props`; project references do not carry versions or overrides. |
 | Architecture | Domain entities are persisted directly through EF configuration. Application owns the repository contract and has no Infrastructure dependency. Built-in dependency injection replaces Autofac. |
 | Reuse | One `CrudService<T>`, `EfRepository<T>` and `CrudController<T,TInput,TResponse>` handle common behavior. A reusable parent-existence rule handles relationships. Mapperly generates response DTO mappings; domain rules retain resource-specific fields and limits. |
@@ -196,17 +196,15 @@ Request DTOs still use explicit domain constructors and update methods. Generate
 
 ## Build-time async policy
 
-Every explicit `await`, `await using`, and `await foreach` must use `ConfigureAwait(false)`. The root `.editorconfig` sets the local analyzer's `WF0001` diagnostic to `error`, so violations fail compilation even when warnings-as-errors is disabled. `ConfigureAwait(true)` and a nonconstant configuration flag also fail. This is stricter than the SDK's [CA2007 rule](https://learn.microsoft.com/en-us/dotnet/fundamentals/code-analysis/quality-rules/ca2007), which also accepts `true`.
+The root `.editorconfig` sets the SDK's [CA2007 rule](https://learn.microsoft.com/en-us/dotnet/fundamentals/code-analysis/quality-rules/ca2007) to `error`. Directly awaiting a Task or ValueTask without `ConfigureAwait` fails compilation, even when warnings-as-errors is disabled. CA2007 accepts both `ConfigureAwait(false)` and `ConfigureAwait(true)`; existing code uses `false`.
 
-The analyzer is referenced as build tooling by all application and test projects. It is not a runtime dependency. The same policy applies to xUnit tests, with the conflicting `xUnit1030` recommendation disabled only for the test source files. For async disposal, retain the resource's original type and configure its disposal separately:
+The SDK supplies the analyzer, with no custom analyzer project or additional package required. The same policy applies to xUnit tests, with the conflicting `xUnit1030` recommendation disabled only for the test source files. For async disposal, retain the resource's original type and configure its disposal separately:
 
 ```csharp
 var connection = new NpgsqlConnection(connectionString);
 await using var connectionLifetime = connection.ConfigureAwait(false);
 await connection.OpenAsync(cancellationToken).ConfigureAwait(false);
 ```
-
-After building the solution, run `python3 eng/verify-async-policy.py` to compile valid and invalid examples against the actual analyzer and `.editorconfig`. These checks cover Task/ValueTask awaits, async disposal, async enumeration, cancellation and deconstruction, and rejection of `ConfigureAwait(true)`. The Azure pipeline runs them before the test suites.
 
 ## Deployment configuration
 

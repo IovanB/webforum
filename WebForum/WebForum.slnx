@@ -1,5 +1,4 @@
 <Solution>
-  <Project Path="Analyzers/WebForum.Analyzers.csproj" />
   <Project Path="Application/Application.csproj" />
   <Project Path="Domain/Domain.csproj" />
   <Project Path="ForumIntegrationTest/ForumIntegrationTest.csproj" />

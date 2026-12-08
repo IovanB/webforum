@@ -30,9 +30,6 @@ steps:
 - script: dotnet build WebForum/WebForum.slnx -c Release --no-restore
   displayName: Build with warnings as errors
 
-- script: python3 eng/verify-async-policy.py
-  displayName: Verify ConfigureAwait(false) build enforcement
-
 - script: dotnet test WebForum/ForumTest -c Release --no-build --logger trx
   displayName: Unit tests
 

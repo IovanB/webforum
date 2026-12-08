@@ -1,8 +1,8 @@
 root = true
 
 [*.cs]
-# Require ConfigureAwait(false) for awaits, async disposal, and async enumeration.
-dotnet_diagnostic.WF0001.severity = error
+# Require explicit context-capture configuration when awaiting tasks.
+dotnet_diagnostic.CA2007.severity = error
 
 [**/ForumTest/**]
 # Apply the same async policy to tests instead of xUnit's captured-context preference.

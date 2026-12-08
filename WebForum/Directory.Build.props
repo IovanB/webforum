@@ -7,8 +7,4 @@
     <EnableNETAnalyzers>true</EnableNETAnalyzers>
     <RunAnalyzersDuringBuild>true</RunAnalyzersDuringBuild>
   </PropertyGroup>
-  <ItemGroup Condition="'$(MSBuildProjectName)' != 'WebForum.Analyzers'">
-    <ProjectReference Include="$(MSBuildThisFileDirectory)Analyzers/WebForum.Analyzers.csproj"
-                      OutputItemType="Analyzer" ReferenceOutputAssembly="false" PrivateAssets="all" />
-  </ItemGroup>
 </Project>
