@@ -23,6 +23,6 @@ public sealed class ApiExceptionHandler(IProblemDetailsService problems, ILogger
         {
             HttpContext = context,
             ProblemDetails = new ProblemDetails { Status = status, Title = title, Detail = detail }
-        });
+        }).ConfigureAwait(false);
     }
 }

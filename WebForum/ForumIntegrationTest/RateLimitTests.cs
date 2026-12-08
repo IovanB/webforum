@@ -12,16 +12,16 @@ public sealed class RateLimitTests
         var factory = new ApiFactory(1);
         try
         {
-            await factory.InitializeAsync();
+            await factory.InitializeAsync().ConfigureAwait(false);
             using var client = factory.CreateClient();
-            var first = await client.PostAsJsonAsync("/api/auth/login", new { email = "invalid", password = "short" });
+            var first = await client.PostAsJsonAsync("/api/auth/login", new { email = "invalid", password = "short" }).ConfigureAwait(false);
             Assert.Equal(HttpStatusCode.BadRequest, first.StatusCode);
-            var second = await client.PostAsJsonAsync("/api/auth/login", new { email = "invalid", password = "short" });
+            var second = await client.PostAsJsonAsync("/api/auth/login", new { email = "invalid", password = "short" }).ConfigureAwait(false);
             Assert.Equal(HttpStatusCode.TooManyRequests, second.StatusCode);
         }
         finally
         {
-            await ((IAsyncLifetime)factory).DisposeAsync();
+            await ((IAsyncLifetime)factory).DisposeAsync().ConfigureAwait(false);
         }
     }
 }

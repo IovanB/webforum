@@ -17,7 +17,7 @@ public sealed class AuthController(UserManager<ForumUser> users, SignInManager<F
     public async Task<IActionResult> Register(Credentials input)
     {
         var email = input.Email.Trim();
-        var result = await users.CreateAsync(new ForumUser { UserName = email, Email = email }, input.Password);
+        var result = await users.CreateAsync(new ForumUser { UserName = email, Email = email }, input.Password).ConfigureAwait(false);
         // Never accept roles or user IDs from registration requests.
         if (!result.Succeeded)
             return Problem(statusCode: 400, title: "Registration failed.",
@@ -28,12 +28,12 @@ public sealed class AuthController(UserManager<ForumUser> users, SignInManager<F
     [AllowAnonymous, HttpPost("login"), EnableRateLimiting("auth")]
     public async Task<IActionResult> Login(Credentials input)
     {
-        var user = await users.FindByEmailAsync(input.Email.Trim());
+        var user = await users.FindByEmailAsync(input.Email.Trim()).ConfigureAwait(false);
         if (user is null) return InvalidCredentials();
-        var result = await signIn.CheckPasswordSignInAsync(user, input.Password, lockoutOnFailure: true);
+        var result = await signIn.CheckPasswordSignInAsync(user, input.Password, lockoutOnFailure: true).ConfigureAwait(false);
         // Do not issue a token that bypasses an account's configured second factor.
-        if (!result.Succeeded || await users.GetTwoFactorEnabledAsync(user)) return InvalidCredentials();
-        return SignIn(await signIn.CreateUserPrincipalAsync(user), IdentityConstants.BearerScheme);
+        if (!result.Succeeded || await users.GetTwoFactorEnabledAsync(user).ConfigureAwait(false)) return InvalidCredentials();
+        return SignIn(await signIn.CreateUserPrincipalAsync(user).ConfigureAwait(false), IdentityConstants.BearerScheme);
     }
 
     [AllowAnonymous, HttpPost("refresh"), EnableRateLimiting("auth")]
@@ -43,26 +43,26 @@ public sealed class AuthController(UserManager<ForumUser> users, SignInManager<F
         var ticket = options.RefreshTokenProtector.Unprotect(input.RefreshToken);
         if (ticket?.Properties.ExpiresUtc is not { } expiration || expiration <= clock.GetUtcNow())
             return InvalidCredentials();
-        var user = await signIn.ValidateSecurityStampAsync(ticket.Principal);
-        if (user is null || await users.IsLockedOutAsync(user) || await users.GetTwoFactorEnabledAsync(user)) return InvalidCredentials();
-        return SignIn(await signIn.CreateUserPrincipalAsync(user), IdentityConstants.BearerScheme);
+        var user = await signIn.ValidateSecurityStampAsync(ticket.Principal).ConfigureAwait(false);
+        if (user is null || await users.IsLockedOutAsync(user).ConfigureAwait(false) || await users.GetTwoFactorEnabledAsync(user).ConfigureAwait(false)) return InvalidCredentials();
+        return SignIn(await signIn.CreateUserPrincipalAsync(user).ConfigureAwait(false), IdentityConstants.BearerScheme);
     }
 
     [Authorize, HttpPost("logout")]
     public async Task<IActionResult> Logout()
     {
-        var user = await users.GetUserAsync(User);
+        var user = await users.GetUserAsync(User).ConfigureAwait(false);
         if (user is null) return Unauthorized();
-        var result = await users.UpdateSecurityStampAsync(user);
+        var result = await users.UpdateSecurityStampAsync(user).ConfigureAwait(false);
         return result.Succeeded ? NoContent() : Problem(statusCode: 409, title: "Please retry signing out.");
     }
 
     [Authorize, HttpGet("me")]
     public async Task<IActionResult> Me()
     {
-        var user = await users.GetUserAsync(User);
+        var user = await users.GetUserAsync(User).ConfigureAwait(false);
         if (user is null) return Unauthorized();
-        return Ok(new { user.Id, user.Email, Roles = await users.GetRolesAsync(user) });
+        return Ok(new { user.Id, user.Email, Roles = await users.GetRolesAsync(user).ConfigureAwait(false) });
     }
 
     private ObjectResult InvalidCredentials() => Problem(statusCode: 401, title: "Invalid credentials or token.");

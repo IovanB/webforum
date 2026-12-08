@@ -24,11 +24,14 @@ steps:
     version: 11.0.x
   displayName: Install .NET 11 SDK
 
-- script: dotnet restore WebForum/WebForum.sln
+- script: dotnet restore WebForum/WebForum.slnx
   displayName: Restore dependencies
 
-- script: dotnet build WebForum/WebForum.sln -c Release --no-restore
+- script: dotnet build WebForum/WebForum.slnx -c Release --no-restore
   displayName: Build with warnings as errors
+
+- script: python3 eng/verify-async-policy.py
+  displayName: Verify ConfigureAwait(false) build enforcement
 
 - script: dotnet test WebForum/ForumTest -c Release --no-build --logger trx
   displayName: Unit tests

@@ -40,44 +40,49 @@ public sealed class ApiFactory : WebApplicationFactory<Program>, IAsyncLifetime
             ?? throw new InvalidOperationException("Set WEBFORUM_TEST_CONNECTION to a disposable PostgreSQL server with CREATE DATABASE permission. See README.");
         var settings = new NpgsqlConnectionStringBuilder(adminConnection) { Database = database };
         connection = settings.ConnectionString;
-        await using var admin = new NpgsqlConnection(adminConnection);
-        await admin.OpenAsync();
-        await using var create = new NpgsqlCommand($"CREATE DATABASE {database}", admin);
-        await create.ExecuteNonQueryAsync();
+        var admin = new NpgsqlConnection(adminConnection);
+        await using var adminLifetime = admin.ConfigureAwait(false);
+        await admin.OpenAsync().ConfigureAwait(false);
+        var create = new NpgsqlCommand($"CREATE DATABASE {database}", admin);
+        await using var createLifetime = create.ConfigureAwait(false);
+        await create.ExecuteNonQueryAsync().ConfigureAwait(false);
         created = true;
         using var scope = Services.CreateScope();
         var context = scope.ServiceProvider.GetRequiredService<ApplicationContext>();
-        await context.GetService<IMigrator>().MigrateAsync("20240811111419_IntialMigrato");
+        await context.GetService<IMigrator>().MigrateAsync("20240811111419_IntialMigrato").ConfigureAwait(false);
         await context.Database.ExecuteSqlRawAsync("""
             INSERT INTO webforum."Category" ("Id", "Name", "CreatedAt", "UpdatedAt") VALUES (100000, 'Legacy category', NULL, NULL);
             INSERT INTO webforum."Topic" ("Id", "Name", "CategoryId") VALUES (100000, NULL, 100000);
             INSERT INTO webforum."Post" ("Id", "Title", "Content", "TopicId") VALUES (100000, 'Legacy post', repeat('x', 20001), 100000);
             INSERT INTO webforum."Comment" ("Id", "Content", "PostId") VALUES (100000, repeat('y', 10001), 100000);
-            """);
-        await context.Database.MigrateAsync();
+            """).ConfigureAwait(false);
+        await context.Database.MigrateAsync().ConfigureAwait(false);
     }
 
     public async Task Promote(string email, string role = "Moderator")
     {
         using var scope = Services.CreateScope();
         var roles = scope.ServiceProvider.GetRequiredService<RoleManager<IdentityRole>>();
-        if (!await roles.RoleExistsAsync(role)) Assert.True((await roles.CreateAsync(new IdentityRole(role))).Succeeded);
+        if (!await roles.RoleExistsAsync(role).ConfigureAwait(false)) Assert.True((await roles.CreateAsync(new IdentityRole(role)).ConfigureAwait(false)).Succeeded);
         var users = scope.ServiceProvider.GetRequiredService<UserManager<ForumUser>>();
-        var user = await users.FindByEmailAsync(email);
+        var user = await users.FindByEmailAsync(email).ConfigureAwait(false);
         Assert.NotNull(user);
-        Assert.True((await users.AddToRoleAsync(user, role)).Succeeded);
+        Assert.True((await users.AddToRoleAsync(user, role).ConfigureAwait(false)).Succeeded);
     }
 
     async Task IAsyncLifetime.DisposeAsync()
     {
-        await base.DisposeAsync();
+        await base.DisposeAsync().ConfigureAwait(false);
         if (!created) return;
         // Clear this database's pool before dropping it; no application database is touched.
-        await using var pool = new NpgsqlConnection(connection);
+        var pool = new NpgsqlConnection(connection);
+        await using var poolLifetime = pool.ConfigureAwait(false);
         NpgsqlConnection.ClearPool(pool);
-        await using var admin = new NpgsqlConnection(adminConnection);
-        await admin.OpenAsync();
-        await using var drop = new NpgsqlCommand($"DROP DATABASE {database} WITH (FORCE)", admin);
-        await drop.ExecuteNonQueryAsync();
+        var admin = new NpgsqlConnection(adminConnection);
+        await using var adminLifetime = admin.ConfigureAwait(false);
+        await admin.OpenAsync().ConfigureAwait(false);
+        var drop = new NpgsqlCommand($"DROP DATABASE {database} WITH (FORCE)", admin);
+        await using var dropLifetime = drop.ConfigureAwait(false);
+        await drop.ExecuteNonQueryAsync().ConfigureAwait(false);
     }
 }

@@ -81,8 +81,8 @@ public partial class Program
         {
             using var scope = app.Services.CreateScope();
             if (args.Contains("--migrate"))
-                await scope.ServiceProvider.GetRequiredService<ApplicationContext>().Database.MigrateAsync();
-            if (args.Contains("--bootstrap-admin")) await AdminBootstrap.Run(scope.ServiceProvider, app.Configuration);
+                await scope.ServiceProvider.GetRequiredService<ApplicationContext>().Database.MigrateAsync().ConfigureAwait(false);
+            if (args.Contains("--bootstrap-admin")) await AdminBootstrap.Run(scope.ServiceProvider, app.Configuration).ConfigureAwait(false);
             return;
         }
 
@@ -95,6 +95,6 @@ public partial class Program
         app.MapControllers();
         app.MapHealthChecks("/health").AllowAnonymous();
         if (app.Environment.IsDevelopment()) app.MapOpenApi().AllowAnonymous();
-        await app.RunAsync();
+        await app.RunAsync().ConfigureAwait(false);
     }
 }

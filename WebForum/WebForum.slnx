@@ -1,0 +1,9 @@
+<Solution>
+  <Project Path="Analyzers/WebForum.Analyzers.csproj" />
+  <Project Path="Application/Application.csproj" />
+  <Project Path="Domain/Domain.csproj" />
+  <Project Path="ForumIntegrationTest/ForumIntegrationTest.csproj" />
+  <Project Path="ForumTest/ForumTest.csproj" />
+  <Project Path="Infrastructure/Infrastructure.csproj" />
+  <Project Path="WebForum/WebForumApi.csproj" />
+</Solution>

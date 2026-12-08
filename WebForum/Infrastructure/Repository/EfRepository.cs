@@ -9,9 +9,9 @@ public sealed class EfRepository<T>(ApplicationContext context) : IRepository<T>
 {
     public async Task<IReadOnlyList<T>> List(int page, int pageSize, CancellationToken cancellationToken) =>
         await context.Set<T>().AsNoTracking().OrderBy(x => x.Id)
-            .Skip((page - 1) * pageSize).Take(pageSize).ToListAsync(cancellationToken);
+            .Skip((page - 1) * pageSize).Take(pageSize).ToListAsync(cancellationToken).ConfigureAwait(false);
     public async Task<T?> Find(int id, CancellationToken cancellationToken) =>
-        await context.Set<T>().FindAsync([id], cancellationToken);
+        await context.Set<T>().FindAsync([id], cancellationToken).ConfigureAwait(false);
     public Task<bool> Exists(int id, CancellationToken cancellationToken) =>
         context.Set<T>().AnyAsync(x => x.Id == id, cancellationToken);
     public void Add(T entity) => context.Set<T>().Add(entity);

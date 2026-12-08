@@ -10,7 +10,8 @@ The modernization includes the following changes:
 
 | Area | Change |
 | --- | --- |
-| Runtime | All six projects target `net11.0`. Use an installed .NET 11 SDK or a later compatible SDK; no `global.json` is required. ASP.NET Core, EF Core, Npgsql and the Docker images use version 11. |
+| Runtime | The six application/test projects target `net11.0`; the build analyzer targets `netstandard2.0` for compiler compatibility. Use an installed .NET 11 SDK or a later compatible SDK; no `global.json` is required. ASP.NET Core, EF Core, Npgsql and the Docker images use version 11. |
+| Solution and async policy | `WebForum/WebForum.slnx` is the XML solution. The root `.editorconfig` makes missing `ConfigureAwait(false)` a build error across application and test code. |
 | Dependencies | NuGet Central Package Management keeps all project package versions in the repository-root `Directory.Packages.props`; project references do not carry versions or overrides. |
 | Architecture | Domain entities are persisted directly through EF configuration. Application owns the repository contract and has no Infrastructure dependency. Built-in dependency injection replaces Autofac. |
 | Reuse | One `CrudService<T>`, `EfRepository<T>` and `CrudController<T,TInput,TResponse>` handle common behavior. A reusable parent-existence rule handles relationships. Mapperly generates response DTO mappings; domain rules retain resource-specific fields and limits. |
@@ -61,8 +62,8 @@ Install the [.NET 11 SDK](https://dotnet.microsoft.com/en-us/download/dotnet/11.
 
 ```sh
 export ConnectionStrings__Forum='Host=localhost;Port=5432;Database=webforum;Username=your-user;Password=your-password'
-dotnet restore WebForum/WebForum.sln
-dotnet build WebForum/WebForum.sln -c Release
+dotnet restore WebForum/WebForum.slnx
+dotnet build WebForum/WebForum.slnx -c Release
 dotnet run --project WebForum/WebForum -- --migrate
 # Set BootstrapAdmin__Email and BootstrapAdmin__Password as above, then:
 dotnet run --project WebForum/WebForum -- --bootstrap-admin
@@ -173,7 +174,7 @@ docker run --name webforum-integration --rm -d \
   -e POSTGRES_PASSWORD=integration-only -p 127.0.0.1:55432:5432 postgres:17-alpine
 docker exec webforum-integration pg_isready -U postgres
 export WEBFORUM_TEST_CONNECTION='Host=127.0.0.1;Port=55432;Database=postgres;Username=postgres;Password=integration-only'
-dotnet test WebForum/WebForum.sln -c Release --logger trx
+dotnet test WebForum/WebForum.slnx -c Release --logger trx
 docker stop webforum-integration
 ```
 
@@ -190,6 +191,20 @@ All project dependencies use [NuGet Central Package Management](https://learn.mi
 [Mapperly](https://mapperly.riok.app/) is the selected free AutoMapper alternative. It is [Apache 2.0 licensed](https://github.com/riok/mapperly/blob/main/LICENSE). Its source generator creates the four entity-to-response mappings declared in `WebForum/WebForum/Mapping/ForumMapper.cs` during compilation. `Riok.Mapperly` is a private build dependency with runtime assets excluded, so the API needs no runtime mapper registration or mapping license key. Unmapped source or target properties produce diagnostics, which fail the build under the existing warnings-as-errors policy.
 
 Request DTOs still use explicit domain constructors and update methods. Generated reverse mappings would bypass that intentional validation and ownership boundary. Persistence uses the domain entities directly, so the old duplicate persistence models and AutoMapper profiles remain removed.
+
+## Build-time async policy
+
+Every explicit `await`, `await using`, and `await foreach` must use `ConfigureAwait(false)`. The root `.editorconfig` sets the local analyzer's `WF0001` diagnostic to `error`, so violations fail compilation even when warnings-as-errors is disabled. `ConfigureAwait(true)` and a nonconstant configuration flag also fail. This is stricter than the SDK's [CA2007 rule](https://learn.microsoft.com/en-us/dotnet/fundamentals/code-analysis/quality-rules/ca2007), which also accepts `true`.
+
+The analyzer is referenced as build tooling by all application and test projects. It is not a runtime dependency. The same policy applies to xUnit tests, with the conflicting `xUnit1030` recommendation disabled only for the test source files. For async disposal, retain the resource's original type and configure its disposal separately:
+
+```csharp
+var connection = new NpgsqlConnection(connectionString);
+await using var connectionLifetime = connection.ConfigureAwait(false);
+await connection.OpenAsync(cancellationToken).ConfigureAwait(false);
+```
+
+After building the solution, run `python3 eng/verify-async-policy.py` to compile valid and invalid examples against the actual analyzer and `.editorconfig`. These checks cover Task/ValueTask awaits, async disposal, async enumeration, cancellation and deconstruction, and rejection of `ConfigureAwait(true)`. The Azure pipeline runs them before the test suites.
 
 ## Deployment configuration
 

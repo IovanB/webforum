@@ -12,25 +12,25 @@ public sealed class CrudService<T>(IRepository<T> repository, IEnumerable<IEntit
 
     public async Task Create(T entity, CancellationToken cancellationToken)
     {
-        await Validate(entity, cancellationToken);
+        await Validate(entity, cancellationToken).ConfigureAwait(false);
         repository.Add(entity);
-        await repository.Save(cancellationToken);
+        await repository.Save(cancellationToken).ConfigureAwait(false);
     }
 
     public async Task Update(T entity, CancellationToken cancellationToken)
     {
-        await Validate(entity, cancellationToken);
-        await repository.Save(cancellationToken);
+        await Validate(entity, cancellationToken).ConfigureAwait(false);
+        await repository.Save(cancellationToken).ConfigureAwait(false);
     }
 
     public async Task Delete(T entity, CancellationToken cancellationToken)
     {
         repository.Remove(entity);
-        await repository.Save(cancellationToken);
+        await repository.Save(cancellationToken).ConfigureAwait(false);
     }
 
     private async Task Validate(T entity, CancellationToken cancellationToken)
     {
-        foreach (var rule in rules) await rule.Validate(entity, cancellationToken);
+        foreach (var rule in rules) await rule.Validate(entity, cancellationToken).ConfigureAwait(false);
     }
 }

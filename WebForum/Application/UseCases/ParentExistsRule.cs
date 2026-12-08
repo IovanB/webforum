@@ -8,7 +8,7 @@ public sealed class ParentExistsRule<T, TParent>(IRepository<TParent> parents, F
 {
     public async Task Validate(T entity, CancellationToken cancellationToken)
     {
-        if (!await parents.Exists(parentId(entity), cancellationToken))
+        if (!await parents.Exists(parentId(entity), cancellationToken).ConfigureAwait(false))
             throw new ArgumentException($"{typeof(TParent).Name} does not exist.");
     }
 }
