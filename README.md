@@ -72,16 +72,18 @@ dotnet run --project WebForum/WebForum
 
 The development launch profile listens at `http://localhost:5000`. `DATABASE_CONN` remains a compatibility alias when `ConnectionStrings__Forum` is absent. There is no silent fallback to a volatile in-memory database.
 
-To inspect migrations or generate a deployment script:
+To inspect migrations or generate a deployment script, install the optional .NET 11 EF CLI:
 
 ```sh
-dotnet tool restore
+dotnet tool install --global dotnet-ef --version '11.*'
 dotnet ef migrations has-pending-model-changes \
   --project WebForum/Infrastructure --startup-project WebForum/WebForum
 dotnet ef migrations script --idempotent \
   --project WebForum/Infrastructure --startup-project WebForum/WebForum \
   --output /tmp/webforum-migration.sql
 ```
+
+If the tool is already installed, use `dotnet tool update --global dotnet-ef --version '11.*'` to update it. The application migration command (`--migrate`) does not require the EF CLI.
 
 The running API does not apply schema changes automatically. Use a migration identity with schema permissions for maintenance and a restricted database identity for normal traffic.
 
@@ -186,7 +188,7 @@ The Azure pipeline installs the latest SDK in the .NET 11.0 line, runs the unit 
 
 ## Package versions and object mapping
 
-All project dependencies use [NuGet Central Package Management](https://learn.microsoft.com/en-us/nuget/consume-packages/central-package-management). Edit `Directory.Packages.props` to update a package version, and add a versionless `PackageReference` only to projects that use it. Per-project version overrides are disabled so each package has one shared version. The Docker restore stage copies the central file before restoring. The local `dotnet-ef` command is a CLI tool rather than a project dependency; its version remains in NuGet's required `.config/dotnet-tools.json` tool manifest.
+All project dependencies use [NuGet Central Package Management](https://learn.microsoft.com/en-us/nuget/consume-packages/central-package-management). Edit `Directory.Packages.props` to update a package version, and add a versionless `PackageReference` only to projects that use it. Per-project version overrides are disabled so each package has one shared version. The Docker restore stage copies the central file before restoring. The EF CLI is an optional developer tool installed separately; application migrations run through `--migrate` without it.
 
 [Mapperly](https://mapperly.riok.app/) is the selected free AutoMapper alternative. It is [Apache 2.0 licensed](https://github.com/riok/mapperly/blob/main/LICENSE). Its source generator creates the four entity-to-response mappings declared in `WebForum/WebForum/Mapping/ForumMapper.cs` during compilation. `Riok.Mapperly` is a private build dependency with runtime assets excluded, so the API needs no runtime mapper registration or mapping license key. Unmapped source or target properties produce diagnostics, which fail the build under the existing warnings-as-errors policy.
 
