@@ -1,24 +1,25 @@
-﻿using System.ComponentModel.DataAnnotations;
+namespace Domain.Entities;
 
-namespace Domain.Entities
+public sealed class Post : OwnedEntity
 {
-    public class Post
+    // EF materialization must also support content written before current input limits.
+    private Post() => (Title, Content) = (null!, null!);
+
+    public string Title { get; private set; }
+    public string Content { get; private set; }
+    public int TopicId { get; private set; }
+
+    public Post(string title, string content, int topicId)
     {
-        public int Id { get; set; } 
-        [Required]
-        public string Title { get; private set; }
-        [Required]
-        public string Content { get; private set; }
-        [Required]
-        public int TopicId { get; private set; }
+        Title = RequiredText(title, 255);
+        Content = RequiredText(content, 20000);
+        TopicId = PositiveId(topicId);
+    }
 
-        public Post(int id, string title, string content, int topicId)
-        {
-            Id = id;
-            Title = title;
-            Content = content;
-            TopicId = topicId;
-        }
-
+    public void Update(string title, string content, int topicId)
+    {
+        Title = RequiredText(title, 255);
+        Content = RequiredText(content, 20000);
+        TopicId = PositiveId(topicId);
     }
 }

@@ -1,0 +1,12 @@
+root = true
+
+[*.cs]
+# Require explicit context-capture configuration when awaiting tasks.
+dotnet_diagnostic.CA2007.severity = error
+
+[**/ForumTest/**]
+# Apply the same async policy to tests instead of xUnit's captured-context preference.
+dotnet_diagnostic.xUnit1030.severity = none
+
+[**/ForumIntegrationTest/**]
+dotnet_diagnostic.xUnit1030.severity = none

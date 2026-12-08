@@ -1,13 +1,9 @@
-﻿using System.ComponentModel.DataAnnotations;
+using System.ComponentModel.DataAnnotations;
+namespace WebForumApi.UseCase.Category;
 
-namespace WebForumApi.UseCase.Category
+public sealed record CategoryInput([Required, StringLength(255)] string Name)
+    : IEntityInput<Domain.Entities.Category>
 {
-    public class CategoryInput
-    {
-        public int Id { get; set; }
-
-        [Required]
-        public string Name { get; set; }
-
-    }
+    public Domain.Entities.Category Create() => new(Name);
+    public void Apply(Domain.Entities.Category entity) => entity.Update(Name);
 }

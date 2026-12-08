@@ -1,17 +1,9 @@
-﻿using System.ComponentModel.DataAnnotations;
+using System.ComponentModel.DataAnnotations;
+namespace WebForumApi.UseCase.Comment;
 
-namespace WebForumApi.UseCase.Comment
+public sealed record CommentInput([Required, StringLength(10000)] string Content,
+    [Range(1, int.MaxValue)] int PostId) : IEntityInput<Domain.Entities.Comment>
 {
-    public class CommentInput
-    {
-        public int Id { get; set; }
-        [Required]
-        public string Content { get; set; }
-
-        [Required]
-        public int PostId { get; set; }
-
-        [Required]
-        public int UserId { get; set; }
-    }
+    public Domain.Entities.Comment Create() => new(Content, PostId);
+    public void Apply(Domain.Entities.Comment entity) => entity.Update(Content, PostId);
 }
