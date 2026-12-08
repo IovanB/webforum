@@ -8,12 +8,6 @@ using WebForumApi.Security;
 
 namespace WebForumApi.UseCase;
 
-public interface IEntityInput<T>
-{
-    T Create();
-    void Apply(T entity);
-}
-
 [ApiController]
 [Authorize]
 public abstract class CrudController<T, TInput, TResponse>(CrudService<T> service, IAuthorizationService authorization)

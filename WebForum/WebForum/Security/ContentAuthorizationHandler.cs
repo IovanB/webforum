@@ -4,15 +4,6 @@ using Microsoft.AspNetCore.Authorization;
 
 namespace WebForumApi.Security;
 
-public static class ForumPolicies
-{
-    public const string Moderate = "Moderate";
-    public const string EditContent = "EditContent";
-    public static bool IsModerator(ClaimsPrincipal user) => user.IsInRole("Admin") || user.IsInRole("Moderator");
-}
-
-public sealed class EditContentRequirement : IAuthorizationRequirement;
-
 public sealed class ContentAuthorizationHandler : AuthorizationHandler<EditContentRequirement, OwnedEntity>
 {
     protected override Task HandleRequirementAsync(AuthorizationHandlerContext context,

@@ -7,5 +7,3 @@ public sealed record CategoryInput([Required, StringLength(255)] string Name)
     public Domain.Entities.Category Create() => new(Name);
     public void Apply(Domain.Entities.Category entity) => entity.Update(Name);
 }
-
-public sealed record CategoryResponse(int Id, string Name, DateTime CreatedAt, DateTime UpdatedAt);

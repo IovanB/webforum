@@ -22,16 +22,3 @@ public abstract class Entity
     protected static int PositiveId(int value) => value > 0
         ? value : throw new ArgumentException("The parent ID must be positive.");
 }
-
-public abstract class OwnedEntity : Entity
-{
-    // Null represents content created before authentication was introduced.
-    public string? AuthorId { get; private set; }
-
-    public void AssignAuthor(string authorId)
-    {
-        if (AuthorId is not null || Id != 0 || string.IsNullOrWhiteSpace(authorId))
-            throw new InvalidOperationException("Only new content can be assigned an author.");
-        AuthorId = authorId;
-    }
-}

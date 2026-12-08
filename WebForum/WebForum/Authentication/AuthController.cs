@@ -1,4 +1,3 @@
-using System.ComponentModel.DataAnnotations;
 using Infrastructure.Identity;
 using Microsoft.AspNetCore.Authentication.BearerToken;
 using Microsoft.AspNetCore.Authorization;
@@ -8,10 +7,6 @@ using Microsoft.AspNetCore.RateLimiting;
 using Microsoft.Extensions.Options;
 
 namespace WebForumApi.Authentication;
-
-public sealed record Credentials([Required, EmailAddress, StringLength(254)] string Email,
-    [Required, StringLength(128, MinimumLength = 12)] string Password);
-public sealed record RefreshInput([Required] string RefreshToken);
 
 [ApiController]
 [Route("api/auth")]

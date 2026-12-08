@@ -19,7 +19,6 @@ public sealed class ApiTests(ApiFactory factory) : IClassFixture<ApiFactory>
 {
     private const string Password = "ModernForum!2026";
     private static string NewEmail() => $"user-{Guid.NewGuid():N}@example.com";
-    private sealed record Tokens(string AccessToken, string RefreshToken, string TokenType, int ExpiresIn);
 
     private async Task<(HttpClient Client, string Email, Tokens Tokens)> Member(bool moderator = false)
     {
@@ -285,12 +284,5 @@ public sealed class ApiTests(ApiFactory factory) : IClassFixture<ApiFactory>
         Assert.Equal(HttpStatusCode.OK, refreshed.StatusCode);
         clock.Advance(TimeSpan.FromDays(8));
         Assert.Equal(HttpStatusCode.Unauthorized, (await client.PostAsJsonAsync("/api/auth/refresh", new { tokens.RefreshToken })).StatusCode);
-    }
-
-    private sealed class TestClock : TimeProvider
-    {
-        private DateTimeOffset now = DateTimeOffset.UtcNow;
-        public override DateTimeOffset GetUtcNow() => now;
-        public void Advance(TimeSpan amount) => now += amount;
     }
 }

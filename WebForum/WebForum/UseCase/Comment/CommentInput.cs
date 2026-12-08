@@ -7,6 +7,3 @@ public sealed record CommentInput([Required, StringLength(10000)] string Content
     public Domain.Entities.Comment Create() => new(Content, PostId);
     public void Apply(Domain.Entities.Comment entity) => entity.Update(Content, PostId);
 }
-
-public sealed record CommentResponse(int Id, string Content, int PostId,
-    string? AuthorId, DateTime CreatedAt, DateTime UpdatedAt);
