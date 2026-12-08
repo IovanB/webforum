@@ -1,8 +1,46 @@
-version: '3.9'
+name: webforum
+
+x-api: &api
+  image: webforum:local
+  build:
+    context: ..
+    dockerfile: WebForum/WebForum/Dockerfile
+  environment:
+    ConnectionStrings__Forum: Host=db;Database=webforum;Username=webforum;Password=${POSTGRES_PASSWORD:?Set POSTGRES_PASSWORD in .env}
+    ASPNETCORE_ENVIRONMENT: ${ASPNETCORE_ENVIRONMENT:-Production}
 
 services:
+  db:
+    image: postgres:17-alpine
+    environment:
+      POSTGRES_DB: webforum
+      POSTGRES_USER: webforum
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?Set POSTGRES_PASSWORD in .env}
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U webforum -d webforum"]
+      interval: 3s
+      timeout: 3s
+      retries: 20
+
+  migrate:
+    <<: *api
+    command: ["--migrate"]
+    depends_on:
+      db:
+        condition: service_healthy
+
   webforumapi:
-    image: ${DOCKER_REGISTRY-}webforumapi
-    build:
-      context: .
-      dockerfile: WebForum/Dockerfile
+    <<: *api
+    ports:
+      - "127.0.0.1:8080:8080"
+    volumes:
+      - protection-keys:/app/keys
+    depends_on:
+      migrate:
+        condition: service_completed_successfully
+
+volumes:
+  pgdata:
+  protection-keys:

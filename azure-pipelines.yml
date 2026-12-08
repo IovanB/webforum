@@ -1,19 +1,51 @@
-# Starter pipeline
-# Start with a minimal pipeline that you can customize to build and deploy your code.
-# Add steps that build, run tests, deploy, and more:
-# https://aka.ms/yaml
-
 trigger:
 - master
 
 pool:
-  vmImage: 'ubuntu-latest'
+  vmImage: ubuntu-latest
+
+resources:
+  containers:
+  - container: postgres
+    image: postgres:17-alpine
+    env:
+      POSTGRES_PASSWORD: integration-only
+    ports:
+    - 5432:5432
+    options: --health-cmd "pg_isready -U postgres" --health-interval 3s --health-timeout 3s --health-retries 20
+
+services:
+  postgres: postgres
 
 steps:
-- script: echo Hello, world!
-  displayName: 'Run a one-line script'
+- task: UseDotNet@2
+  inputs:
+    packageType: sdk
+    version: 11.0.x
+  displayName: Install .NET 11 SDK
 
-- script: |
-    echo Add other tasks to build, test, and deploy your project.
-    echo See https://aka.ms/yaml
-  displayName: 'Run a multi-line script'
+- script: dotnet restore WebForum/WebForum.sln
+  displayName: Restore dependencies
+
+- script: dotnet build WebForum/WebForum.sln -c Release --no-restore
+  displayName: Build with warnings as errors
+
+- script: dotnet test WebForum/ForumTest -c Release --no-build --logger trx
+  displayName: Unit tests
+
+- script: dotnet test WebForum/ForumIntegrationTest -c Release --no-build --logger trx
+  env:
+    WEBFORUM_TEST_CONNECTION: Host=localhost;Port=5432;Database=postgres;Username=postgres;Password=integration-only
+  displayName: PostgreSQL HTTP integration tests
+
+- task: PublishTestResults@2
+  condition: succeededOrFailed()
+  inputs:
+    testResultsFormat: VSTest
+    testResultsFiles: '**/TestResults/*.trx'
+
+- script: dotnet publish WebForum/WebForum/WebForumApi.csproj -c Release --no-build -o $(Build.ArtifactStagingDirectory)/api
+  displayName: Publish API
+
+- publish: $(Build.ArtifactStagingDirectory)/api
+  artifact: api

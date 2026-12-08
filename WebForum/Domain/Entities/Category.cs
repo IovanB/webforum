@@ -1,12 +1,11 @@
-﻿using System;
-using System.ComponentModel.DataAnnotations;
+namespace Domain.Entities;
 
-namespace Domain.Entities
+public sealed class Category : Entity
 {
-    public class Category(int id, string name)
-    {
-        [Required]
-        public string Name { get; private set; } = name;
-        public int Id { get; private set; } = id;   
-    }
+    // EF materialization must also support content written before current input limits.
+    private Category() => Name = null!;
+
+    public string Name { get; private set; }
+    public Category(string name) => Name = RequiredText(name, 255);
+    public void Update(string name) => Name = RequiredText(name, 255);
 }

@@ -1,23 +1,22 @@
-﻿using System.ComponentModel.DataAnnotations;
+namespace Domain.Entities;
 
-namespace Domain.Entities
+public sealed class Topic : Entity
 {
-    public class Topic 
+    // EF materialization must also support content written before current input limits.
+    private Topic() => Name = null!;
+
+    public string Name { get; private set; }
+    public int CategoryId { get; private set; }
+
+    public Topic(string name, int categoryId)
     {
-        public int Id { get; set; }
+        Name = RequiredText(name, 255);
+        CategoryId = PositiveId(categoryId);
+    }
 
-        [Required]
-        public string Name{ get; private set; }
-        [Required]
-        public int CategoryId { get; private set; }
-        
-        public Topic(int id, string name, int categoryId)
-        {
-            Id = id;
-            Name = name;
-            CategoryId = categoryId;
-        }
-
-
+    public void Update(string name, int categoryId)
+    {
+        Name = RequiredText(name, 255);
+        CategoryId = PositiveId(categoryId);
     }
 }

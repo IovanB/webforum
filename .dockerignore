@@ -1,0 +1,11 @@
+.git
+**/bin
+**/obj
+**/TestResults
+**/.env
+**/.env.*
+!**/.env.example
+**/node_modules
+**/.vs
+**/.idea
+**/*.md
